@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="tr"><meta charset="utf-8"><title>LaneMate</title>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--z:#060b17;--p:rgba(15,25,46,.72);--a:#c8aa6e;--y:#f0e9d8;--s:#8e9ab3;--m:#3fa7ff;--k:#ff5566}
+*{box-sizing:border-box;margin:0}
+body{font:15px Barlow,Segoe UI,sans-serif;background:var(--z);color:var(--y);display:flex;min-height:100vh}
+h1,h2,.logo{font-family:Marcellus,Georgia,serif;font-weight:400}
+nav{width:180px;border-right:1px solid #c8aa6e33;padding:22px 0;flex:none;background:#08101f}
+.logo{color:var(--a);font-size:19px;padding:0 20px 24px}
+nav button{display:block;width:100%;text-align:left;background:none;border:0;border-left:3px solid transparent;color:var(--s);font:600 15px Barlow,sans-serif;padding:12px 20px;cursor:pointer;transition:.2s}
+nav button:hover,nav button.on{color:var(--y);border-color:var(--a);background:linear-gradient(90deg,#c8aa6e22,transparent)}
+main{flex:1;min-width:0}
+header{height:290px;padding:32px;display:flex;align-items:flex-end;justify-content:space-between;gap:20px;background:linear-gradient(0deg,var(--z),transparent 70%),linear-gradient(90deg,var(--z),transparent 65%),url(https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Ahri_0.jpg) center 20%/cover}
+h1{font-size:40px}
+.kim{display:flex;gap:18px;align-items:center}
+#pp{width:92px;height:92px;border-radius:50%;border:3px solid var(--a)}
+header p{color:var(--a)}
+.halka{width:104px;height:104px;border-radius:50%;background:conic-gradient(var(--m) 60%,var(--k) 0);display:grid;place-items:center;flex:none}
+.halka b{width:84px;height:84px;border-radius:50%;background:var(--z);display:grid;place-items:center;font-size:24px}
+section{padding:0 32px 32px}
+h2{font-size:20px;color:var(--a);margin:14px 0 12px}
+.mac{display:flex;align-items:center;gap:18px;flex-wrap:wrap;background:var(--p);padding:12px 16px;margin-bottom:8px;border-left:3px solid var(--k);cursor:pointer;transition:.2s}
+.mac.w{border-color:var(--m)}
+.mac:hover{background:#1b2a4a}
+.mac img{width:48px;height:48px;border-radius:50%;border:2px solid var(--a)}
+.mac div{min-width:110px}
+.mac small{display:block;color:var(--s)}
+.esya{margin-left:auto;display:flex;gap:5px}
+.esya img{width:38px;height:38px;border-radius:4px;border-color:#c8aa6e66;border-width:1px}
+.detay{display:none;padding:10px 16px;color:var(--s);margin:-8px 0 8px;background:#0c1529}
+.acik+.detay{display:block}
+
+button.d,input,select{font:inherit;background:#14203a;color:var(--y);border:1px solid #c8aa6e66;padding:8px 12px;margin:0 6px 8px 0}
+button.d{cursor:pointer}
+.satir{display:flex;gap:12px;flex-wrap:wrap}
+.kutu{background:var(--p);padding:12px;text-align:center;min-width:110px;cursor:default}
+.kutu img{width:52px;height:52px;display:block;margin:0 auto 6px}
+#ortu{position:fixed;inset:0;background:#000b;display:none;place-items:center;padding:20px}
+#ortu>div{background:#0f192e;border:1px solid var(--a);padding:20px;max-height:90vh;overflow:auto;min-width:320px}
+td{padding:3px 8px}td img{width:26px;vertical-align:middle}
+.izgara img{width:56px;margin:3px;cursor:pointer}
+main{height:100vh;overflow:auto}
+header{height:250px}
+</style>
+<body>
+<nav><div class="logo">LaneMate</div>
+<button onclick="ana()">Ana menü</button><button onclick="profilSayfa()">Profil</button><button onclick="sampiyonlar()">Şampiyonlar</button><button onclick="arkadaslar()">Arkadaşlar</button><button onclick="canli()">Canlı maç</button><button onclick="ayarlar()">Ayarlar</button></nav>
+<main id="m"></main><div id="ortu"><div><div id="ic"></div><button class="d" onclick="ortu.style.display='none'">Kapat</button></div></div>
+<script>
+let api,A={},D="https://ddragon.leagueoflegends.com/cdn/",U,S={},E={},P,macta=false,sayfa=0;
+const $=id=>document.getElementById(id), esc=t=>String(t).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const samp=a=>(S[a.toLowerCase()]||{}).id||a;
+const sr=a=>`<img src="${U}champion/${samp(a)}.png" title="${esc(samp(a))}" alt="">`;
+const er=i=>`<img src="${U}item/${i}.png" title="${esc((E[i]||{}).name||i)}" alt="">`;
+const lig=l=>l?`${l.tier} ${l.rank}, ${l.leaguePoints} LP`:"Derecesiz";
+const goster=h=>{$("ic").innerHTML=h;$("ortu").style.display="grid"};
+const ciz=h=>{$("m").innerHTML=h};
+async function bekle(f){const no=++sayfa;ciz("<section><h2>Yükleniyor...</h2></section>");
+ try{const v=await f();if(no===sayfa)return v}catch(e){goster(esc(e.message||e));if(no===sayfa)ciz("")}}
+async function ana(){
+ if(!A.key||!A.ad)return ayarlar();
+ const p=await bekle(()=>api.profil(A.ad,A.sunucu||"TR"));if(p)profil(p);
+}
+function profilSayfa(){ciz(`<section><h2>Oyuncu ara</h2><input id="q" placeholder="Ad#ETİKET"><select id="qs">${["TR","EUW","EUNE","NA"].map(x=>`<option>${x}</option>`).join("")}</select><button class="d" onclick="ara($('q').value,$('qs').value)">Ara</button></section>`);sayfa++}
+async function ara(ad,s){if(!ad.includes("#"))return goster("Ad#ETİKET şeklinde yaz.");const p=await bekle(()=>api.profil(ad,s));if(p)profil(p)}
+function lpGrafik(l){
+ if(l.length<2)return "<p>Grafik, LP'n değiştikçe dolacak.</p>";
+ const T=["IRON","BRONZE","SILVER","GOLD","PLATINUM","EMERALD","DIAMOND","MASTER","GRANDMASTER","CHALLENGER"],R=["IV","III","II","I"];
+ const v=l.map(([,t,r,lp])=>T.indexOf(t)>6?2800+lp:T.indexOf(t)*400+R.indexOf(r)*100+lp);
+ const min=Math.min(...v),f=Math.max(...v)-min||1;
+ const n=v.map((y,i)=>[20+i*560/(v.length-1),100-(y-min)/f*80]);
+ return `<svg viewBox="0 0 600 120" style="width:100%;background:var(--p)"><polyline fill="none" stroke="#c8aa6e" stroke-width="3" points="${n.join(" ")}"/>${n.map((q,i)=>`<circle cx="${q[0]}" cy="${q[1]}" r="5" fill="#f0e9d8"><title>${l[i][0]}: ${l[i][1]} ${l[i][2]} ${l[i][3]} LP</title></circle>`).join("")}</svg>`;
+}
+function profil(p,filtre="Tümü"){
+ P=p;const ben=p.maclar.map(m=>m.herkes.find(x=>x.ben));
+ const oran=ben.length?Math.round(100*ben.filter(x=>x.w).length/ben.length):0;
+ const fav=p.ustalik[0]&&Object.values(S).find(c=>c.key==p.ustalik[0].championId);
+ const sec=["Tümü","Dereceli",...new Set(ben.map(x=>x.s))];
+ ciz(`<header ${fav?`style="background:linear-gradient(0deg,var(--z),transparent 70%),linear-gradient(90deg,var(--z),transparent 65%),url(${D}img/champion/splash/${fav.id}_0.jpg) center 20%/cover"`:""}><div class="kim"><img id="pp" src="${U}profileicon/${p.ikon}.png" alt=""><div><p>${lig(p.solo)}</p><h1>${esc(p.ad)}</h1></div></div><div class="halka" style="background:conic-gradient(var(--m) ${oran}%,var(--k) 0)"><b>%${oran}</b></div></header>
+ <section><h2>LP geçmişi</h2>${lpGrafik(p.lp)}
+ <h2>Şampiyon ustalığı</h2><div class="satir">${p.ustalik.map(u=>{const c=Object.values(S).find(c=>c.key==u.championId)||{id:"",name:"?"};return `<div class="kutu">${sr(c.id)}${c.name}<br>Seviye ${u.championLevel}<br>${u.championPoints.toLocaleString("tr")}</div>`}).join("")}</div>
+ <h2>Zorlandığın rakipler</h2><div class="satir">${p.zor.map(([s,n])=>`<div class="kutu">${sr(s)}${samp(s)}<br>${n} mağlubiyet</div>`).join("")||"Veri yok"}</div>
+ <h2>Son maçlar</h2><select onchange="profil(P,this.value)">${sec.map(x=>`<option ${x==filtre?"selected":""}>${x}</option>`).join("")}</select>
+ ${p.maclar.map((m,i)=>{const x=ben[i];if(filtre=="Dereceli"?![420,440].includes(m.kuyruk):filtre!="Tümü"&&x.s!=filtre)return "";
+  return `<div class="mac ${x.w?"w":""}" onclick="detay(${i})">${sr(x.s)}<div><b>${samp(x.s)}</b><small>${x.w?"Galibiyet":"Mağlubiyet"}</small></div><div><b>${x.k} / ${x.d} / ${x.a}</b><small>${x.cs} CS/dk</small></div><span class="esya">${x.esya.map(er).join("")}</span></div>`}).join("")}</section>`);
+}
+function detay(i){goster("<table>"+P.maclar[i].herkes.map(x=>`<tr style="color:var(${x.w?"--m":"--k"})"><td>${sr(x.s)}</td><td>${esc(x.ad)}</td><td>${x.k}/${x.d}/${x.a}</td><td>${x.hasar.toLocaleString("tr")} hasar</td><td>${x.esya.map(er).join("")}</td></tr>`).join("")+"</table>")}
+function sampiyonlar(ben){sayfa++;
+ ciz(`<section><h2>${ben?"Rakibi seç":"Şampiyonunu seç"}</h2><input placeholder="Ara" oninput="for(const i of document.querySelectorAll('.izgara img'))i.hidden=!i.title.toLowerCase().includes(this.value.toLowerCase())">${ben?`<button class="d" onclick="oneri('${ben}','')">Rakip bilinmiyor</button>`:""}<div class="izgara">${Object.keys(S).sort().map(a=>sr(a).replace("<img",`<img onclick="${ben?`oneri('${ben}','${a}')`:`sampiyonlar('${a}')`}"`)).join("")}</div></section>`)}
+function oneriCiz(o){
+ const b=(ad,g)=>{const l=g.esya.filter(([i])=>E[i]&&!E[i].tags.includes("Consumable")&&!E[i].tags.includes("Trinket")&&(E[i].gold.total>=1600||!E[i].into||E[i].tags.includes("Boots")));
+  return `<h2>${ad} (${g.mac} kazanılan maç)</h2><div class="satir">${l.map(([i,y])=>`<div class="kutu">${er(i)}${esc(E[i].name)}<br>%${y}</div>`).join("")||"Veri yok, Ayarlar'dan veri topla."}</div>`};
+ ciz(`<section><h2>${samp(o.ben)}${o.rakip?" vs "+samp(o.rakip):""}</h2><p style="white-space:pre-line">${esc(o.ipucu||"")}</p>${o.rakip?b("Bu rakibe karşı",o.ozel):""}${b("Şampiyon geneli",o.genel)}</section>`)}
+async function oneri(a,r){const o=await bekle(()=>api.oneri(a,r));if(o)oneriCiz(o)}
+async function canli(){const o=await bekle(()=>api.canli());if(o)oneriCiz(o)}
+async function arkadaslar(){
+ const l=A.arkadaslar||[];
+ ciz(`<section><h2>Arkadaş ekle</h2><input id="f" placeholder="Ad#ETİKET"><select id="fs"><option>TR</option><option>EUW</option><option>EUNE</option><option>NA</option></select><button class="d" onclick="ekle()">Ekle</button>
+ ${l.map(([a],i)=>`<div class="mac"><b>${esc(a)}</b><span class="esya"><button class="d" onclick="ara(...A.arkadaslar[${i}])">Aç</button><button class="d" onclick="sil(${i})">Sil</button></span></div>`).join("")}
+ <h2>Sıralama</h2><button class="d" onclick="sirala()">Sıralamayı getir</button><div id="sr"></div></section>`);sayfa++}
+async function kaydetA(v){Object.assign(A,v);await api.kaydet(v)}
+async function ekle(){if(!$("f").value.includes("#"))return goster("Ad#ETİKET şeklinde yaz.");await kaydetA({arkadaslar:[...(A.arkadaslar||[]),[$("f").value.trim(),$("fs").value]]});arkadaslar()}
+async function sil(i){A.arkadaslar.splice(i,1);await kaydetA({arkadaslar:A.arkadaslar});arkadaslar()}
+async function sirala(){
+ const T=["IRON","BRONZE","SILVER","GOLD","PLATINUM","EMERALD","DIAMOND","MASTER","GRANDMASTER","CHALLENGER"],R=["IV","III","II","I"];
+ const puan=l=>l?T.indexOf(l.tier)*10000+R.indexOf(l.rank)*1000+l.leaguePoints:-1;
+ $("sr").textContent="Yükleniyor...";
+ try{const v=await api.siralama();v.sort((a,b)=>puan(b.solo)-puan(a.solo));$("sr").innerHTML=v.map((k,i)=>`<div class="mac"><b>${i+1}. ${esc(k.ad)}</b><span class="esya">${lig(k.solo)}</span></div>`).join("")}catch(e){$("sr").textContent="";goster(esc(e.message||e))}}
+function ayarlar(){sayfa++;
+ ciz(`<section><h2>Ayarlar</h2><p>API anahtarı</p><input id="k" type="password" size="46"><p>Riot ID'n</p><input id="a" placeholder="Ad#ETİKET"><select id="s"><option>TR</option><option>EUW</option><option>EUNE</option><option>NA</option></select><br><button class="d" onclick="kaydet()">Kaydet</button>
+ <h2>Eşya verisi</h2><button class="d" onclick="api.topla()">Veri topla</button><button class="d" onclick="api.durdur()">Durdur</button><p id="du"></p></section>`);
+ $("k").value=A.key||"";$("a").value=A.ad||"";$("s").value=A.sunucu||"TR"}
+async function kaydet(){await kaydetA({key:$("k").value.trim(),ad:$("a").value.trim(),sunucu:$("s").value});goster("Ayarlar kaydedildi.")}
+window.addEventListener("pywebviewready",async()=>{
+ api=pywebview.api;
+ try{const v=(await(await fetch("https://ddragon.leagueoflegends.com/api/versions.json")).json())[0];U=D+v+"/img/";
+  const c=(await(await fetch(D+v+"/data/en_US/champion.json")).json()).data;for(const k in c)S[k.toLowerCase()]=c[k];
+  E=(await(await fetch(D+v+"/data/tr_TR/item.json")).json()).data;A=await api.ayar();ana();
+ }catch(e){goster("Görseller indirilemedi, internet bağlantını kontrol et.")}
+ setInterval(async()=>{if($("du"))$("du").textContent=await api.durum()},1000);
+ setInterval(async()=>{const v=await api.mactami();if(v&&!macta)canli();macta=v},10000);
+});
+</script></body></html>
