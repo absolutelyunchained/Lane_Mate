@@ -24,6 +24,8 @@ def db_ac():
     db.execute("""CREATE TABLE IF NOT EXISTS kayit(mac TEXT, yama TEXT, sampiyon TEXT,
                   rakip TEXT, esyalar TEXT, kazandi INT)""")
     db.execute("CREATE INDEX IF NOT EXISTS i ON kayit(mac)")
+    if "yol" not in [k[1] for k in db.execute("PRAGMA table_info(kayit)")]:
+        db.execute("ALTER TABLE kayit ADD COLUMN yol TEXT")
     return db
 
 
@@ -49,20 +51,21 @@ def topla(key, sunucu, yaz, dur):
         for mid in ids:
             if dur.is_set():
                 return
-            if db.execute("SELECT 1 FROM kayit WHERE mac=?", (mid,)).fetchone():
+            if db.execute("SELECT 1 FROM kayit WHERE mac=? AND yol IS NOT NULL", (mid,)).fetchone():
                 continue
             info = istek(f"{bl}/lol/match/v5/matches/{mid}", key)["info"]
             if info["gameDuration"] < 900:
                 continue
             yama = ".".join(info["gameVersion"].split(".")[:2])
             oyuncular = info["participants"]
+            db.execute("DELETE FROM kayit WHERE mac=?", (mid,))  # eski, koridorsuz kayıt
             for p in oyuncular:
                 rakip = next((r["championName"] for r in oyuncular
                               if r["teamId"] != p["teamId"] and r["teamPosition"] == p["teamPosition"]), "")
                 esya = [p[f"item{i}"] for i in range(6) if p[f"item{i}"]]
-                db.execute("INSERT INTO kayit VALUES(?,?,?,?,?,?)",
+                db.execute("INSERT INTO kayit VALUES(?,?,?,?,?,?,?)",
                            (mid, yama, p["championName"].lower(), rakip.lower(),
-                            json.dumps(esya), p["win"]))
+                            json.dumps(esya), p["win"], p["teamPosition"]))
             db.commit()
             yaz(f"Toplanan maç: {db.execute('SELECT COUNT(DISTINCT mac) FROM kayit').fetchone()[0]}")
 

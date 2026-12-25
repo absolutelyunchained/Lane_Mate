@@ -42,17 +42,51 @@ td{padding:3px 8px}td img{width:26px;vertical-align:middle}
 .izgara img{width:56px;margin:3px;cursor:pointer}
 main{height:100vh;overflow:auto}
 header{height:250px}
+.mac,.kutu{position:relative;overflow:hidden;transition:transform .18s,box-shadow .18s,background .18s}
+.mac:hover,.kutu:hover{transform:translateY(-3px);box-shadow:0 8px 22px #0009,0 0 0 1px var(--a)}
+.mac::after,.kutu::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,transparent,#ffffff1c,transparent);pointer-events:none}
+.mac:hover::after,.kutu:hover::after{left:130%;transition:left .6s}
+img{transition:transform .15s,filter .15s}
+.kutu:hover img,.izgara img:hover,.esya img:hover{transform:scale(1.15);filter:brightness(1.2)}
+button:active{transform:scale(.96)}
+#ip{position:fixed;display:none;z-index:9;max-width:270px;background:#050a14f5;border:1px solid var(--a);padding:10px 12px;pointer-events:none;font-size:14px}
 </style>
 <body>
 <nav><div class="logo">LaneMate</div>
 <button onclick="ana()">Ana menü</button><button onclick="profilSayfa()">Profil</button><button onclick="sampiyonlar()">Şampiyonlar</button><button onclick="arkadaslar()">Arkadaşlar</button><button onclick="canli()">Canlı maç</button><button onclick="ayarlar()">Ayarlar</button></nav>
-<main id="m"></main><div id="ortu"><div><div id="ic"></div><button class="d" onclick="ortu.style.display='none'">Kapat</button></div></div>
+<main id="m"></main><div id="ip"></div><div id="ortu"><div><div id="ic"></div><button class="d" onclick="ortu.style.display='none'">Kapat</button></div></div>
 <script>
 let api,A={},D="https://ddragon.leagueoflegends.com/cdn/",U,S={},E={},P,macta=false,sayfa=0;
 const $=id=>document.getElementById(id), esc=t=>String(t).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const samp=a=>(S[a.toLowerCase()]||{}).id||a;
 const sr=a=>`<img src="${U}champion/${samp(a)}.png" title="${esc(samp(a))}" alt="">`;
-const er=i=>`<img src="${U}item/${i}.png" title="${esc((E[i]||{}).name||i)}" alt="">`;
+const er=i=>`<img src="${U}item/${i}.png" data-i="${i}" alt="${esc((E[i]||{}).name||i)}">`;
+document.addEventListener("mousemove",e=>{const t=$("ip"),i=e.target.dataset&&e.target.dataset.i,v=i&&E[i];
+ if(!v){t.style.display="none";return}
+ t.innerHTML=`<b style="color:var(--a)">${esc(v.name)}</b><br>${v.gold.total} altın<br>${esc((v.description||"").replace(/<br\s*\/?>/gi," · ").replace(/<[^>]*>/g," "))}`;
+ t.style.display="block";t.style.left=Math.min(e.clientX+14,innerWidth-t.offsetWidth-8)+"px";t.style.top=Math.min(e.clientY+16,innerHeight-t.offsetHeight-8)+"px"});
+let AU={};
+const AUD="https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/";
+async function augmentler(){if(Object.keys(AU).length)return;
+ try{for(const a of await(await fetch(AUD+"tr_tr/v1/cherry-augments.json")).json())AU[a.id]=a}catch(e){}}
+function augKart([no,y]){const a=AU[no]||{},yol=(a.augmentSmallIconPath||"").toLowerCase().replace("/lol-game-data/assets/","");
+ const renk={kSilver:"#b8c4cc",kGold:"#e2b857",kPrismatic:"#c58bff"}[a.rarity]||"#c8aa6e";
+ return `<div class="kutu" style="border-top:3px solid ${renk};width:150px">${yol?`<img src="${AUD}default/${yol}" alt="">`:""}${esc(a.nameTRA||"Augment "+no)}<br><small>Seçilme %${y}</small></div>`}
+const MODLAR={420:"Dereceli: Tek/Çift",440:"Dereceli: Esnek",400:"Normal: Sıralı Seçim",430:"Normal: Kapalı Seçim",480:"Tam Gaz",490:"Hızlı Oyun",450:"ARAM",2400:"ARAM: Şamata",700:"Clash",720:"ARAM Clash",900:"URF",1900:"URF",1700:"Arena",1710:"Arena",870:"Botlara Karşı",880:"Botlara Karşı",890:"Botlara Karşı"};
+const YOLLAR={"":"Koridor: hepsi",TOP:"Üst",JUNGLE:"Orman",MIDDLE:"Orta",BOTTOM:"Alt",UTILITY:"Destek",ARAM:"ARAM",SAMATA:"ARAM: Şamata"};
+let YOL="";
+function takimlar(o){
+ const takim=(ad,dost)=>{const l=o.oyuncular.filter(p=>p.dost===dost);
+  const pay=p=>{const i=(S[p.s]||{}).info||{attack:1,magic:1};return i.attack/((i.attack+i.magic)||1)};
+  const adp=Math.round(100*l.reduce((t,p)=>t+pay(p),0)/(l.length||1));
+  return {adp,h:`<h2>${ad}: %${adp} AD, %${100-adp} AP</h2><div style="display:flex;height:10px;margin-bottom:8px"><i style="width:${adp}%;background:#e08a3c"></i><i style="flex:1;background:#8a63ff"></i></div><div class="satir">${l.map(p=>`<div class="kutu">${sr(p.s)}${samp(p.s)}${p.ben?" (sen)":""}</div>`).join("")}</div>`}};
+ const biz=takim("Senin takımın",true),karsi=takim("Karşı takım",false);
+ const iyi=o.oyuncular.filter(p=>!p.dost&&o.iyilesen.includes(p.s)).map(p=>samp(p.s));
+ let t=karsi.adp>=60?"Karşı takım AD ağırlıklı: zırh düşün.":karsi.adp<=40?"Karşı takım AP ağırlıklı: büyü direnci düşün.":"Karşı takımın hasarı karışık.";
+ if(iyi.length)t+=` ${iyi.join(", ")} iyileşiyor: Ağır Yaralar eşyası al.`;
+ return `<section><button class="d" onclick="canli()">Yenile</button>${biz.h}${karsi.h}<p>${t}</p><p><small>Yüzdeler şampiyonların genel hasar profilinden tahmin; maçtaki gerçek hasar değil.${o.aram?" Eşyalar bu modun toplanan maçlarından; güçlendirmeler hesaba katılmıyor.":""}</small></p></section>`;
+}
+const mod=q=>MODLAR[q]||"Diğer mod";
 const lig=l=>l?`${l.tier} ${l.rank}, ${l.leaguePoints} LP`:"Derecesiz";
 const goster=h=>{$("ic").innerHTML=h;$("ortu").style.display="grid"};
 const ciz=h=>{$("m").innerHTML=h};
@@ -76,23 +110,24 @@ function profil(p,filtre="Tümü"){
  P=p;const ben=p.maclar.map(m=>m.herkes.find(x=>x.ben));
  const oran=ben.length?Math.round(100*ben.filter(x=>x.w).length/ben.length):0;
  const fav=p.ustalik[0]&&Object.values(S).find(c=>c.key==p.ustalik[0].championId);
- const sec=["Tümü","Dereceli",...new Set(ben.map(x=>x.s))];
+ const sec=["Tümü","Dereceli","Şamata",...new Set(ben.map(x=>x.s))];
  ciz(`<header ${fav?`style="background:linear-gradient(0deg,var(--z),transparent 70%),linear-gradient(90deg,var(--z),transparent 65%),url(${D}img/champion/splash/${fav.id}_0.jpg) center 20%/cover"`:""}><div class="kim"><img id="pp" src="${U}profileicon/${p.ikon}.png" alt=""><div><p>${lig(p.solo)}</p><h1>${esc(p.ad)}</h1></div></div><div class="halka" style="background:conic-gradient(var(--m) ${oran}%,var(--k) 0)"><b>%${oran}</b></div></header>
  <section><h2>LP geçmişi</h2>${lpGrafik(p.lp)}
  <h2>Şampiyon ustalığı</h2><div class="satir">${p.ustalik.map(u=>{const c=Object.values(S).find(c=>c.key==u.championId)||{id:"",name:"?"};return `<div class="kutu">${sr(c.id)}${c.name}<br>Seviye ${u.championLevel}<br>${u.championPoints.toLocaleString("tr")}</div>`}).join("")}</div>
  <h2>Zorlandığın rakipler</h2><div class="satir">${p.zor.map(([s,n])=>`<div class="kutu">${sr(s)}${samp(s)}<br>${n} mağlubiyet</div>`).join("")||"Veri yok"}</div>
- <h2>Son maçlar</h2><select onchange="profil(P,this.value)">${sec.map(x=>`<option ${x==filtre?"selected":""}>${x}</option>`).join("")}</select>
- ${p.maclar.map((m,i)=>{const x=ben[i];if(filtre=="Dereceli"?![420,440].includes(m.kuyruk):filtre!="Tümü"&&x.s!=filtre)return "";
-  return `<div class="mac ${x.w?"w":""}" onclick="detay(${i})">${sr(x.s)}<div><b>${samp(x.s)}</b><small>${x.w?"Galibiyet":"Mağlubiyet"}</small></div><div><b>${x.k} / ${x.d} / ${x.a}</b><small>${x.cs} CS/dk</small></div><span class="esya">${x.esya.map(er).join("")}</span></div>`}).join("")}</section>`);
+ <h2>Son maçlar</h2><p>${esc(p.uyari||"")}</p><select onchange="profil(P,this.value)">${sec.map(x=>`<option ${x==filtre?"selected":""}>${x}</option>`).join("")}</select>
+ ${p.maclar.map((m,i)=>{const x=ben[i];if(filtre=="Dereceli"?![420,440].includes(m.kuyruk):filtre=="Şamata"?m.kuyruk!=2400:filtre!="Tümü"&&x.s!=filtre)return "";
+  return `<div class="mac ${x.w?"w":""}" onclick="detay(${i})">${sr(x.s)}<div><b>${samp(x.s)}</b><small>${x.w?"Galibiyet":"Mağlubiyet"}</small><small>${mod(m.kuyruk)}</small></div><div><b>${x.k} / ${x.d} / ${x.a}</b><small>${x.cs} CS/dk</small></div><span class="esya">${x.esya.map(er).join("")}</span></div>`}).join("")}</section>`);
 }
-function detay(i){goster("<table>"+P.maclar[i].herkes.map(x=>`<tr style="color:var(${x.w?"--m":"--k"})"><td>${sr(x.s)}</td><td>${esc(x.ad)}</td><td>${x.k}/${x.d}/${x.a}</td><td>${x.hasar.toLocaleString("tr")} hasar</td><td>${x.esya.map(er).join("")}</td></tr>`).join("")+"</table>")}
+function detay(i){goster("<h2>"+mod(P.maclar[i].kuyruk)+"</h2><table>"+P.maclar[i].herkes.map(x=>`<tr style="color:var(${x.w?"--m":"--k"})"><td>${sr(x.s)}</td><td>${esc(x.ad)}</td><td>${x.k}/${x.d}/${x.a}</td><td>${x.hasar.toLocaleString("tr")} hasar</td><td>${x.esya.map(er).join("")}</td></tr>`).join("")+"</table>")}
 function sampiyonlar(ben){sayfa++;
- ciz(`<section><h2>${ben?"Rakibi seç":"Şampiyonunu seç"}</h2><input placeholder="Ara" oninput="for(const i of document.querySelectorAll('.izgara img'))i.hidden=!i.title.toLowerCase().includes(this.value.toLowerCase())">${ben?`<button class="d" onclick="oneri('${ben}','')">Rakip bilinmiyor</button>`:""}<div class="izgara">${Object.keys(S).sort().map(a=>sr(a).replace("<img",`<img onclick="${ben?`oneri('${ben}','${a}')`:`sampiyonlar('${a}')`}"`)).join("")}</div></section>`)}
-function oneriCiz(o){
+ ciz(`<section><h2>${ben?"Rakibi seç":"Şampiyonunu seç"}</h2>${ben?"":`<select onchange="YOL=this.value">${Object.entries(YOLLAR).map(([k,v])=>`<option value="${k}" ${k==YOL?"selected":""}>${v}</option>`).join("")}</select>`}<input placeholder="Ara" oninput="for(const i of document.querySelectorAll('.izgara img'))i.hidden=!i.title.toLowerCase().includes(this.value.toLowerCase())">${ben?`<button class="d" onclick="oneri('${ben}','')">Rakip bilinmiyor</button>`:""}<div class="izgara">${Object.keys(S).sort().map(a=>sr(a).replace("<img",`<img onclick="${ben?`oneri('${ben}','${a}')`:`sampiyonlar('${a}')`}"`)).join("")}</div></section>`)}
+async function oneriCiz(o){
+ if(o.yol=="SAMATA")await augmentler();
  const b=(ad,g)=>{const l=g.esya.filter(([i])=>E[i]&&!E[i].tags.includes("Consumable")&&!E[i].tags.includes("Trinket")&&(E[i].gold.total>=1600||!E[i].into||E[i].tags.includes("Boots")));
-  return `<h2>${ad} (${g.mac} kazanılan maç)</h2><div class="satir">${l.map(([i,y])=>`<div class="kutu">${er(i)}${esc(E[i].name)}<br>%${y}</div>`).join("")||"Veri yok, Ayarlar'dan veri topla."}</div>`};
- ciz(`<section><h2>${samp(o.ben)}${o.rakip?" vs "+samp(o.rakip):""}</h2><p style="white-space:pre-line">${esc(o.ipucu||"")}</p>${o.rakip?b("Bu rakibe karşı",o.ozel):""}${b("Şampiyon geneli",o.genel)}</section>`)}
-async function oneri(a,r){const o=await bekle(()=>api.oneri(a,r));if(o)oneriCiz(o)}
+  return `<h2>${ad} (${g.mac} kazanılan maç)</h2><div class="satir">${l.map(([i,y])=>`<div class="kutu">${er(i)}${esc(E[i].name)}<br>%${y}</div>`).join("")||"Veri yok. Ayarlar'dan veri topla; koridor seçtiysen 'hepsi'ni de dene."}</div>`};
+ ciz(`${o.oyuncular?takimlar(o):""}<section><h2>${samp(o.ben)}${o.rakip?" vs "+samp(o.rakip):""}${o.yol?" ("+YOLLAR[o.yol]+")":""}</h2>${o.yol=="SAMATA"?`<h2>Augment kartları</h2><div class="satir">${o.augment.map(augKart).join("")||"Veri yok, ARAM / Şamata verisi topla."}</div>`:""}${o.rakip?b("Bu rakibe karşı",o.ozel):""}${b("Şampiyon geneli",o.genel)}</section>`)}
+async function oneri(a,r){const o=await bekle(()=>api.oneri(a,r,YOL));if(o)oneriCiz(o)}
 async function canli(){const o=await bekle(()=>api.canli());if(o)oneriCiz(o)}
 async function arkadaslar(){
  const l=A.arkadaslar||[];
@@ -109,7 +144,7 @@ async function sirala(){
  try{const v=await api.siralama();v.sort((a,b)=>puan(b.solo)-puan(a.solo));$("sr").innerHTML=v.map((k,i)=>`<div class="mac"><b>${i+1}. ${esc(k.ad)}</b><span class="esya">${lig(k.solo)}</span></div>`).join("")}catch(e){$("sr").textContent="";goster(esc(e.message||e))}}
 function ayarlar(){sayfa++;
  ciz(`<section><h2>Ayarlar</h2><p>API anahtarı</p><input id="k" type="password" size="46"><p>Riot ID'n</p><input id="a" placeholder="Ad#ETİKET"><select id="s"><option>TR</option><option>EUW</option><option>EUNE</option><option>NA</option></select><br><button class="d" onclick="kaydet()">Kaydet</button>
- <h2>Eşya verisi</h2><button class="d" onclick="api.topla()">Veri topla</button><button class="d" onclick="api.durdur()">Durdur</button><p id="du"></p></section>`);
+ <h2>Eşya verisi</h2><button class="d" onclick="api.topla()">Veri topla</button><button class="d" onclick="api.aram_topla()">ARAM / Şamata verisi topla</button><button class="d" onclick="api.durdur()">Durdur</button><p id="du"></p></section>`);
  $("k").value=A.key||"";$("a").value=A.ad||"";$("s").value=A.sunucu||"TR"}
 async function kaydet(){await kaydetA({key:$("k").value.trim(),ad:$("a").value.trim(),sunucu:$("s").value});goster("Ayarlar kaydedildi.")}
 window.addEventListener("pywebviewready",async()=>{
