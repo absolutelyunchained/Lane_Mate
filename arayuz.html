@@ -65,10 +65,10 @@ nav button:nth-of-type(6)::before{-webkit-mask:url("data:image/svg+xml,%3Csvg%20
 </style>
 <body>
 <nav><div class="logo">LaneMate</div>
-<button onclick="ana()">Ana menü</button><button onclick="profilSayfa()">Profil</button><button onclick="sampiyonlar()">Şampiyonlar</button><button onclick="arkadaslar()">Arkadaşlar</button><button onclick="canli()">Canlı maç</button><button onclick="ayarlar()">Ayarlar</button><div id="ben" onclick="ana()"></div></nav>
+<button onclick="ana()">Ana menü</button><button onclick="profilSayfa()">Oyuncu Arama</button><button onclick="sampiyonlar()">Şampiyonlar</button><button onclick="arkadaslar()">Arkadaşlar</button><button onclick="canli()">Canlı maç</button><button onclick="ayarlar()">Ayarlar</button><div id="ben" onclick="ana()"></div></nav>
 <main id="m"></main><div id="ip"></div><div id="ortu"><div><div id="ic"></div><button class="d" onclick="ortu.style.display='none'">Kapat</button></div></div>
 <script>
-let api,A={},D="https://ddragon.leagueoflegends.com/cdn/",U,S={},E={},P,macta=false,sayfa=0;
+let api,A={},D="https://ddragon.leagueoflegends.com/cdn/",U,S={},E={},P,macta="",sayfa=0;
 const $=id=>document.getElementById(id), esc=t=>String(t).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const samp=a=>(S[a.toLowerCase()]||{}).id||a;
 const sr=a=>`<img src="${U}champion/${samp(a)}.png" title="${esc(samp(a))}" alt="">`;
@@ -91,12 +91,43 @@ function takimlar(o){
  const takim=(ad,dost)=>{const l=o.oyuncular.filter(p=>p.dost===dost);
   const pay=p=>{const i=(S[p.s]||{}).info||{attack:1,magic:1};return i.attack/((i.attack+i.magic)||1)};
   const adp=Math.round(100*l.reduce((t,p)=>t+pay(p),0)/(l.length||1));
-  return {adp,h:`<h2>${ad}: %${adp} AD, %${100-adp} AP</h2><div style="display:flex;height:10px;margin-bottom:8px"><i style="width:${adp}%;background:#e08a3c"></i><i style="flex:1;background:#8a63ff"></i></div><div class="satir">${l.map(p=>`<div class="kutu">${sr(p.s)}${samp(p.s)}${p.ben?" (sen)":""}</div>`).join("")}</div>`}};
+  return {adp,h:`<h2>${ad}: %${adp} AD, %${100-adp} AP</h2><div style="display:flex;height:10px;margin-bottom:8px"><i style="width:${adp}%;background:#e08a3c"></i><i style="flex:1;background:#8a63ff"></i></div><div class="satir">${l.map(p=>`<div class="kutu">${sr(p.s)}${samp(p.s)}${p.ben?" (sen)":""}${p.ad?`<br><small>${esc(p.ad)}</small>`:""}</div>`).join("")}</div>`}};
  const biz=takim("Senin takımın",true),karsi=takim("Karşı takım",false);
  const iyi=o.oyuncular.filter(p=>!p.dost&&o.iyilesen.includes(p.s)).map(p=>samp(p.s));
  let t=karsi.adp>=60?"Karşı takım AD ağırlıklı: zırh düşün.":karsi.adp<=40?"Karşı takım AP ağırlıklı: büyü direnci düşün.":"Karşı takımın hasarı karışık.";
  if(iyi.length)t+=` ${iyi.join(", ")} iyileşiyor: Ağır Yaralar eşyası al.`;
- return `<section><button class="d" onclick="canli()">Yenile</button>${biz.h}${karsi.h}<p>${t}</p><p><small>Yüzdeler şampiyonların genel hasar profilinden tahmin; maçtaki gerçek hasar değil.${o.aram?" Eşyalar bu modun toplanan maçlarından; güçlendirmeler hesaba katılmıyor.":""}</small></p></section>`;
+ return `<section><button class="d" onclick="canli()">Yenile</button>${durumaGore(o)}${biz.h}${karsi.h}<p>${t}</p><p><small>Yüzdeler şampiyonların genel hasar profilinden tahmin; maçtaki gerçek hasar değil.${o.aram?" Eşyalar bu modun toplanan maçlarından; güçlendirmeler hesaba katılmıyor.":""}</small></p></section>`;
+}
+function durumaGore(o){
+ const c=S[o.ben]||{tags:[],info:{attack:1,magic:1}},dusman=o.oyuncular.filter(p=>!p.dost);
+ const tag=(p,t)=>((S[p.s]||{}).tags||[])[0]===t;
+ const tank=c.tags[0]==="Tank"||(c.tags[0]==="Fighter"&&c.info.attack<=c.info.magic+2)||c.tags[0]==="Support"&&c.tags.includes("Tank");
+ const tip=tank?"tank":c.info.magic>c.info.attack?"ap":"ad", nisanci=c.tags[0]==="Marksman";
+ const liste=l=>dusman.filter(p=>l.includes(p.s)).map(p=>samp(p.s));
+ const ap=dusman.filter(p=>{const i=(S[p.s]||{}).info;return i&&i.magic>i.attack}), ad=dusman.filter(p=>!ap.includes(p));
+ const isim=l=>l.map(p=>samp(p.s)).join(", ");
+ const kurallar=[];
+ const ekle=(sart,idler,neden)=>{const g=idler.filter(i=>E[i]&&E[i].maps["11"]);if(sart&&g.length)kurallar.push([g,neden])};
+ const iyi=liste(o.iyilesen), tanklar=dusman.filter(p=>tag(p,"Tank"));
+ const kontrol=liste(["leona","nautilus","malzahar","warwick","skarner","lissandra","morgana","ashe","sejuani","amumu","thresh"]);
+ const kalkan=liste(["lulu","janna","karma","shen","sett","mordekaiser","orianna","seraphine"]);
+ ekle(iyi.length,{ad:[3123,3033],ap:[3916,3165],tank:[3076,3075]}[tip],`${iyi.join(", ")} iyileşiyor, iyileşmeyi azalt.`);
+ ekle(tanklar.length>=2&&tip!=="tank",tip==="ap"?[3135,6653]:[3036,6694],`${isim(tanklar)} dayanıklı, delme gücü gerekiyor.`);
+ ekle(ad.length>=Math.min(3,dusman.length),tank?[3047,3143,3110]:tip==="ap"?[3157]:nisanci?[3026]:[3047,6333],`Fiziksel tehdit: ${isim(ad)}.`);
+ ekle(ap.length>=Math.min(2,dusman.length),tank?[3111,4401,3065]:tip==="ap"?[3111,3102]:[3111,3156],`Büyü hasarı: ${isim(ap)}.`);
+ ekle(kontrol.length,tank?[3111]:[3140,3111],`${kontrol.join(", ")} seni kilitleyebilir.`);
+ ekle(kalkan.length&&tip==="ad",[6695],`${kalkan.join(", ")} kalkan veriyor.`);
+ const tehdit=[...dusman].sort((a,b)=>(b.skor[0]*2+b.skor[2]-b.skor[1])-(a.skor[0]*2+a.skor[2]-a.skor[1]))[0];
+ const kartlar=l=>l.map(i=>`<div class="kutu">${er(i)}${esc(E[i].name)}</div>`).join("");
+ let bas="";
+ if(!o.aram){const b=o.yol==="JUNGLE"?[1101,1102,1103]:o.yol==="UTILITY"?[3865,2003]:tip==="ap"?[1056,2003]:tank||c.tags[0]==="Tank"?[1054,2003]:[1055,2003];
+  bas=`<h2>Başlangıç eşyası</h2>${o.yol==="JUNGLE"?"<p>Üç orman yoldaşından birini seç.</p>":""}<div class="satir">${kartlar(b.filter(i=>E[i]))}</div>`}
+ return bas+`<h2>Bu maça göre</h2>${tehdit&&tehdit.skor.some(x=>x)?`<p>Şu an en tehlikeli rakip: <b>${samp(tehdit.s)}</b> (${tehdit.skor.join("/")})</p>`:""}${kurallar.map(([g,n])=>`<p>${esc(n)}</p><div class="satir">${kartlar(g)}</div>`).join("")||"<p>Özel bir karşı eşya gerekmiyor, aşağıdaki listeyi izle.</p>"}`;
+}
+function temel(ad){
+ const c=S[ad]||{tags:[],info:{attack:1,magic:1}},t=c.tags[0];
+ const l=t==="Tank"?[3047,3084,3068,3075,3065,3143]:t==="Marksman"?[3006,6672,3031,3094,3036,3072]:t==="Support"?[3190,3107,3222,3111]:c.info.magic>c.info.attack?[3020,6655,4645,3089,3157,3135]:[3047,6692,3071,3053,6333,3142];
+ return `<h2>Temel build</h2><p><small>Bu şampiyon için toplanmış veri yok; bu liste şampiyon tipine göre genel bir öneri.</small></p><div class="satir">${l.filter(i=>E[i]&&E[i].maps["11"]).map(i=>`<div class="kutu">${er(i)}${esc(E[i].name)}</div>`).join("")}</div>`;
 }
 const mod=q=>MODLAR[q]||"Diğer mod";
 const lig=l=>l?`${l.tier} ${l.rank}, ${l.leaguePoints} LP`:"Derecesiz";
@@ -139,7 +170,7 @@ async function oneriCiz(o){
  if(o.yol=="SAMATA")await augmentler();
  const b=(ad,g)=>{const l=g.esya.filter(([i])=>E[i]&&!E[i].tags.includes("Consumable")&&!E[i].tags.includes("Trinket")&&(E[i].gold.total>=1600||!E[i].into||E[i].tags.includes("Boots")));
   return `<h2>${ad} (${g.mac} kazanılan maç)</h2><div class="satir">${l.map(([i,y])=>`<div class="kutu">${er(i)}${esc(E[i].name)}<br>%${y}</div>`).join("")||"Veri yok. Ayarlar'dan veri topla; koridor seçtiysen 'hepsi'ni de dene."}</div>`};
- ciz(`${o.oyuncular?takimlar(o):""}<section><h2>${samp(o.ben)}${o.rakip?" vs "+samp(o.rakip):""}${o.yol?" ("+YOLLAR[o.yol]+")":""}</h2>${o.yol=="SAMATA"?`<h2>Augment kartları</h2><div class="satir">${o.augment.map(augKart).join("")||"Veri yok, ARAM / Şamata verisi topla."}</div>`:""}${o.rakip?b("Bu rakibe karşı",o.ozel):""}${b("Şampiyon geneli",o.genel)}</section>`)}
+ ciz(`${o.oyuncular?takimlar(o):""}<section><h2>${samp(o.ben)}${o.rakip?" vs "+samp(o.rakip):""}${o.yol?" ("+YOLLAR[o.yol]+")":""}</h2>${o.yol=="SAMATA"?`<h2>Augment kartları</h2><div class="satir">${o.augment.map(augKart).join("")||"Veri yok, ARAM / Şamata verisi topla."}</div>`:""}${o.rakip?b("Bu rakibe karşı",o.ozel):""}${o.genel.mac||o.yol=="ARAM"||o.yol=="SAMATA"?b("Şampiyon geneli",o.genel):temel(o.ben)}</section>`)}
 async function oneri(a,r){const o=await bekle(()=>api.oneri(a,r,YOL));if(o)oneriCiz(o)}
 async function canli(){const o=await bekle(()=>api.canli());if(o)oneriCiz(o)}
 async function arkadaslar(){
@@ -168,6 +199,6 @@ window.addEventListener("pywebviewready",async()=>{
   E=(await(await fetch(D+v+"/data/tr_TR/item.json")).json()).data;A=await api.ayar();ana();
  }catch(e){goster("Görseller indirilemedi, internet bağlantını kontrol et.")}
  setInterval(async()=>{if($("du"))$("du").textContent=await api.durum()},1000);
- setInterval(async()=>{const v=await api.mactami();if(v&&!macta)canli();macta=v},10000);
+ setInterval(async()=>{const v=await api.mactami();if(v&&v!==macta)canli();macta=v},10000);
 });
 </script></body></html>

@@ -221,6 +221,12 @@ class Api:
 
     def oneri(self, sampiyon, rakip, yol=""):
         db = lol_build.db_ac()
+        if yol not in ("TOP", "JUNGLE", "MIDDLE", "BOTTOM", "UTILITY", "ARAM", "SAMATA"):
+            yol = ""  # alıştırma / bot maçında koridor "NONE" gelebiliyor
+        # bu koridorda hiç veri yoksa bütün koridorlara bak
+        if yol not in ("", "ARAM", "SAMATA") and not db.execute(
+                "SELECT 1 FROM kayit WHERE kazandi=1 AND sampiyon=? AND yol=?", (sampiyon, yol)).fetchone():
+            yol = ""
 
         def say(rakip_adi):
             sorgu = "SELECT esyalar FROM kayit WHERE kazandi=1 AND sampiyon=?"
@@ -243,13 +249,81 @@ class Api:
         return {"ben": sampiyon, "rakip": rakip, "yol": yol, "augment": augment, "genel": say(""),
                 "ozel": say(rakip) if rakip else None}
 
+    def _lcu(self):
+        for d in ("C:\\", "D:\\", "E:\\"):
+            yol = os.path.join(d, "Riot Games", "League of Legends", "lockfile")
+            if os.path.exists(yol):
+                break
+        else:
+            raise Exception("LoL istemcisi açık değil.")
+        with open(yol) as f:
+            _, _, port, sifre, _ = f.read().split(":")
+        baslik = {"Authorization": "Basic " + base64.b64encode(f"riot:{sifre}".encode()).decode()}
+
+        def iste(adres):
+            ctx = ssl._create_unverified_context()  # yalnızca yerel istemci
+            with urlopen(Request(f"https://127.0.0.1:{port}{adres}", headers=baslik), context=ctx, timeout=5) as r:
+                return json.load(r)
+        return iste
+
+    def _istemciden(self):
+        iste = self._lcu()
+        asama = iste("/lol-gameflow/v1/gameflow-phase")
+        if asama not in ("ChampSelect", "GameStart", "InProgress"):
+            raise Exception("Şu an şampiyon seçiminde veya maçta değilsin.")
+        ben_id = iste("/lol-summoner/v1/current-summoner")["puuid"]
+        oturum = iste("/lol-gameflow/v1/session")
+        surum = getir("https://ddragon.leagueoflegends.com/api/versions.json")[0]
+        veri = getir(f"https://ddragon.leagueoflegends.com/cdn/{surum}/data/en_US/champion.json")["data"]
+        adlar = {int(v["key"]): k.lower() for k, v in veri.items()}
+        oyuncular = []
+
+        def ekle(p, dost, ben, sampiyon_id, isim_goster):
+            if sampiyon_id not in adlar:
+                return
+            isim = ""
+            if isim_goster and p.get("puuid"):
+                try:
+                    isim = iste(f"/lol-summoner/v2/summoners/puuid/{p['puuid']}").get("gameName", "")
+                except Exception:
+                    pass
+            yol = (p.get("assignedPosition") or p.get("selectedPosition") or "").upper()
+            oyuncular.append({"s": adlar[sampiyon_id], "dost": dost, "ben": ben, "ad": isim,
+                              "yol": yol, "skor": [0, 0, 0]})
+
+        if asama == "ChampSelect":
+            secim = iste("/lol-champ-select/v1/session")
+            for takim, dost in ((secim["myTeam"], True), (secim["theirTeam"], False)):
+                for p in takim:
+                    # seçim ekranında isimler gizli olabildiği için gösterilmez
+                    ekle(p, dost, p["cellId"] == secim["localPlayerCellId"], p.get("championId"), False)
+        else:
+            oyun = oturum["gameData"]
+            secimler = {x.get("puuid"): x.get("championId") for x in oyun.get("playerChampionSelections", [])}
+            takimlar = [oyun["teamOne"], oyun["teamTwo"]]
+            takimlar.sort(key=lambda t: not any(p.get("puuid") == ben_id for p in t))
+            for takim, dost in zip(takimlar, (True, False)):
+                for p in takim:
+                    ekle(p, dost, p.get("puuid") == ben_id, p.get("championId") or secimler.get(p.get("puuid")), True)
+
+        ben = next((p for p in oyuncular if p["ben"]), None)
+        if not ben:
+            raise Exception("Henüz şampiyon seçmedin. Seçince tekrar dene.")
+        rakip = next((p for p in oyuncular if not p["dost"] and ben["yol"] and p["yol"] == ben["yol"]), None)
+        aram = ""
+        if oturum.get("map", {}).get("id") == 12:
+            aram = "SAMATA" if oturum["gameData"]["queue"]["id"] == 2400 else "ARAM"
+        sonuc = self.oneri(ben["s"], rakip["s"] if rakip and not aram else "", aram or ben["yol"])
+        sonuc.update(oyuncular=oyuncular, aram=bool(aram), iyilesen=sorted(lol_build.IYILESEN))
+        return sonuc
+
     def canli(self):
         try:
             ctx = ssl._create_unverified_context()  # yalnızca yerel oyun istemcisi
             with urlopen("https://127.0.0.1:2999/liveclientdata/allgamedata", context=ctx, timeout=5) as r:
                 veri = json.load(r)
         except Exception:
-            raise Exception("Canlı maç bulunamadı. Maça girip yükleme ekranı bitince tekrar dene.")
+            return self._istemciden()  # oyun henüz açılmadıysa: seçim / yükleme ekranı
         kod = lambda p: p["rawChampionName"].split("_")[-1].lower()
         ben = next(p for p in veri["allPlayers"] if p.get("riotId") == veri["activePlayer"].get("riotId"))
         rakip = next((p for p in veri["allPlayers"] if ben["position"] and p["team"] != ben["team"]
@@ -259,19 +333,24 @@ class Api:
         if oyun.get("mapNumber") == 12:
             aram = "ARAM" if oyun.get("gameMode") == "ARAM" else "SAMATA"
         sonuc = self.oneri(kod(ben), "" if aram else (kod(rakip) if rakip else ""), aram or ben["position"])
-        sonuc["oyuncular"] = [{"s": kod(p), "dost": p["team"] == ben["team"], "ben": p is ben}
+        sonuc["oyuncular"] = [{"s": kod(p), "dost": p["team"] == ben["team"], "ben": p is ben, "ad": p.get("riotIdGameName", ""),
+                                "skor": [p["scores"]["kills"], p["scores"]["deaths"], p["scores"]["assists"]]}
                               for p in veri["allPlayers"]]
         sonuc["aram"] = bool(aram)
         sonuc["iyilesen"] = sorted(lol_build.IYILESEN)
         return sonuc
 
     def mactami(self):
+        """Durum değiştikçe farklı bir metin döner; arayüz buna bakıp ekranı yeniler."""
         try:
-            ctx = ssl._create_unverified_context()  # yalnızca yerel oyun istemcisi
-            with urlopen("https://127.0.0.1:2999/liveclientdata/allgamedata", context=ctx, timeout=3) as r:
-                return bool(json.load(r).get("allPlayers"))
+            iste = self._lcu()
+            asama = iste("/lol-gameflow/v1/gameflow-phase")
+            if asama == "ChampSelect":
+                secim = iste("/lol-champ-select/v1/session")
+                return "secim " + str([p.get("championId") for p in secim["myTeam"] + secim["theirTeam"]])
+            return "oyun" if asama in ("GameStart", "InProgress") else ""
         except Exception:
-            return False
+            return ""
 
     def topla(self):
         if self._is and self._is.is_alive():
