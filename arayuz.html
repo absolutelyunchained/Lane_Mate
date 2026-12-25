@@ -50,10 +50,20 @@ img{transition:transform .15s,filter .15s}
 .kutu:hover img,.izgara img:hover,.esya img:hover{transform:scale(1.15);filter:brightness(1.2)}
 button:active{transform:scale(.96)}
 #ip{position:fixed;display:none;z-index:9;max-width:270px;background:#050a14f5;border:1px solid var(--a);padding:10px 12px;pointer-events:none;font-size:14px}
+nav{display:flex;flex-direction:column;height:100vh}
+nav button:nth-of-type(1)::before{content:"🏠";display:inline-block;width:30px}
+nav button:nth-of-type(2)::before{content:"👤";display:inline-block;width:30px}
+nav button:nth-of-type(3)::before{content:"⚔️";display:inline-block;width:30px}
+nav button:nth-of-type(4)::before{content:"👥";display:inline-block;width:30px}
+nav button:nth-of-type(5)::before{content:"🔴";display:inline-block;width:30px}
+nav button:nth-of-type(6)::before{content:"⚙️";display:inline-block;width:30px}
+#ben{margin:auto 12px 0;padding:14px 8px;text-align:center;border:1px solid #c8aa6e55;background:var(--p);cursor:pointer;display:none}
+#ben img{width:60px;height:60px;border-radius:50%;border:2px solid var(--a)}
+#ben b,#ben small{display:block;overflow-wrap:anywhere}#ben small{color:var(--s)}
 </style>
 <body>
 <nav><div class="logo">LaneMate</div>
-<button onclick="ana()">Ana menü</button><button onclick="profilSayfa()">Profil</button><button onclick="sampiyonlar()">Şampiyonlar</button><button onclick="arkadaslar()">Arkadaşlar</button><button onclick="canli()">Canlı maç</button><button onclick="ayarlar()">Ayarlar</button></nav>
+<button onclick="ana()">Ana menü</button><button onclick="profilSayfa()">Profil</button><button onclick="sampiyonlar()">Şampiyonlar</button><button onclick="arkadaslar()">Arkadaşlar</button><button onclick="canli()">Canlı maç</button><button onclick="ayarlar()">Ayarlar</button><div id="ben" onclick="ana()"></div></nav>
 <main id="m"></main><div id="ip"></div><div id="ortu"><div><div id="ic"></div><button class="d" onclick="ortu.style.display='none'">Kapat</button></div></div>
 <script>
 let api,A={},D="https://ddragon.leagueoflegends.com/cdn/",U,S={},E={},P,macta=false,sayfa=0;
@@ -107,6 +117,7 @@ function lpGrafik(l){
  return `<svg viewBox="0 0 600 120" style="width:100%;background:var(--p)"><polyline fill="none" stroke="#c8aa6e" stroke-width="3" points="${n.join(" ")}"/>${n.map((q,i)=>`<circle cx="${q[0]}" cy="${q[1]}" r="5" fill="#f0e9d8"><title>${l[i][0]}: ${l[i][1]} ${l[i][2]} ${l[i][3]} LP</title></circle>`).join("")}</svg>`;
 }
 function profil(p,filtre="Tümü"){
+ if(A.ad&&p.ad===A.ad){$("ben").innerHTML=`<img src="${U}profileicon/${p.ikon}.png" alt=""><b>${esc(p.ad)}</b><small>${lig(p.solo)}</small>`;$("ben").style.display="block"}
  P=p;const ben=p.maclar.map(m=>m.herkes.find(x=>x.ben));
  const oran=ben.length?Math.round(100*ben.filter(x=>x.w).length/ben.length):0;
  const fav=p.ustalik[0]&&Object.values(S).find(c=>c.key==p.ustalik[0].championId);
